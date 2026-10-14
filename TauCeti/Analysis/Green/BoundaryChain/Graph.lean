@@ -100,8 +100,8 @@ theorem GraphArc.symm {d : Coordinate} {g : ℝ → ℝ} {a b : ℝ} {p q : ℂ}
       intro hm
       exact ht.2 ⟨1 - t, hm, by ring⟩
     have hm : 1 - t ∈ Ioo 0 1 \ S := ⟨⟨by linarith [ht.1.2], by linarith [ht.1.1]⟩, hs⟩
-    have hp := (hd (1 - t) hm).comp t
-      (show DifferentiableAt ℝ (fun t : ℝ ↦ 1 - t) t by fun_prop)
+    have hreverse : DifferentiableAt ℝ (fun t : ℝ ↦ 1 - t) t := by fun_prop
+    have hp := (hd (1 - t) hm).comp t hreverse
     simpa only [Function.comp_def, Path.extend_symm_apply] using hp
 
 /-- The left piece of an actual joined graph arc inherits its geometric and countable
@@ -109,21 +109,20 @@ coordinate-regularity certificate. -/
 theorem GraphArc.trans_left {d : Coordinate} {g : ℝ → ℝ} {a b : ℝ} {p q r : ℂ}
     {γ : Path p q} {δ : Path q r} (h : GraphArc d g a b ⟨p, r, γ.trans δ⟩) :
     GraphArc d g a b ⟨p, q, γ⟩ := by
+  have hhalf (t : unitInterval) : (t : ℝ) / 2 ∈ Icc 0 1 :=
+    ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
   have he (t : unitInterval) : (γ.trans δ).extend ((t : ℝ) / 2) = γ t := by
-    rw [γ.extend_trans_of_le_half δ (by linarith [t.property.2]),
-      show 2 * ((t : ℝ) / 2) = t by ring, γ.extend_apply t.property]
+    have hscale : 2 * ((t : ℝ) / 2) = t := by ring
+    rw [γ.extend_trans_of_le_half δ (by linarith [t.property.2]), hscale,
+      γ.extend_apply t.property]
   refine ⟨h.continuous_graph, h.differentiable_graph, ?_, ?_, ?_⟩
   · intro t
-    have hh := h.on_graph ⟨(t : ℝ) / 2, ⟨by linarith [t.property.1],
-      by linarith [t.property.2]⟩⟩
-    rw [← Path.extend_apply _ (show (t : ℝ) / 2 ∈ Icc 0 1 from
-      ⟨by linarith [t.property.1], by linarith [t.property.2]⟩), he t] at hh
+    have hh := h.on_graph ⟨(t : ℝ) / 2, hhalf t⟩
+    rw [← Path.extend_apply _ (hhalf t), he t] at hh
     exact hh
   · intro t
-    have hh := h.coordinate_mem ⟨(t : ℝ) / 2, ⟨by linarith [t.property.1],
-      by linarith [t.property.2]⟩⟩
-    rw [← Path.extend_apply _ (show (t : ℝ) / 2 ∈ Icc 0 1 from
-      ⟨by linarith [t.property.1], by linarith [t.property.2]⟩), he t] at hh
+    have hh := h.coordinate_mem ⟨(t : ℝ) / 2, hhalf t⟩
+    rw [← Path.extend_apply _ (hhalf t), he t] at hh
     exact hh
   · obtain ⟨s, hs, hd⟩ := h.differentiable_coordinate
     refine ⟨(fun t : ℝ ↦ 2 * t) '' s, hs.image _, ?_⟩

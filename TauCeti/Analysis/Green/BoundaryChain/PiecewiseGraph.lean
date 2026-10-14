@@ -7,7 +7,6 @@ module
 
 import TauCeti.Topology.Path.Extend.Basic
 public import TauCeti.Analysis.Green.BoundaryChain.Graph
-import TauCeti.Analysis.Calculus.Deriv.CountableLevels
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Topology.Piecewise
@@ -61,38 +60,20 @@ private theorem GraphArc.coordinatePrimitive {d : Coordinate} {g : ℝ → ℝ} 
   have hθ : Continuous θ := by fun_prop
   have hmap : MapsTo θ (Icc 0 1) (Icc a b) := fun t ht ↦ by
     simpa only [θ, Path.extend_apply _ ht] using h.coordinate_mem ⟨t, ht⟩
-  have hab : a ≤ b := (hmap (left_mem_Icc.mpr zero_le_one)).1.trans
-    (hmap (left_mem_Icc.mpr zero_le_one)).2
-  let f : ℝ → ℝ := fun x ↦ P (d.graph g (projIcc a b hab x))
-  have hf : Continuous f :=
-    (hP.comp (d.continuousOn_graph h.continuous_graph) (mapsTo_image _ _)).domRestrict.comp
-      continuous_projIcc
-  let A : ℝ → ℝ := fun x ↦ ∫ y in a..x, f y
-  have hA : Continuous A := (intervalIntegral.differentiable_integral_of_continuous hf).continuous
-  have hdA (x : ℝ) : HasDerivAt A (f x) x :=
-    intervalIntegral.integral_hasDerivAt_right (hf.intervalIntegrable a x)
-      hf.aestronglyMeasurable.stronglyMeasurableAtFilter hf.continuousAt
   obtain ⟨s, hs, hdθ⟩ := h.differentiable_coordinate
   obtain ⟨S, hS, hdg⟩ := h.differentiable_graph
-  let T := S ∪ {a, b}
-  have hT : T.Countable := hS.union (toFinite _).countable
+  obtain ⟨A, hA, _, T, hT, hdA⟩ := d.exists_graph_reparam_primitive
+    (a := 0) (b := 1) hs hS h.continuous_graph hdg hP
+    (by simpa only [uIoo_of_le zero_le_one] using fun t ht ↦ (hdθ t ht).hasDerivAt)
+    (by simpa only [uIcc_of_le zero_le_one] using hmap)
+  have he : γ.2.2.extend = d.graph g ∘ θ := funext h.extend_eq
   refine ⟨fun t ↦ A (θ t) - A (θ 0), (hA.comp hθ).sub continuous_const,
-    sub_self _, s ∪ {t | θ t ∈ T ∧ deriv θ t ≠ 0}, hs.union
-      (TauCeti.countable_setOf_mem_and_deriv_ne_zero θ hT), ?_⟩
+    sub_self _, T, hT, ?_⟩
   intro t ht
-  have hdt := hdθ t ⟨ht.1, fun hm ↦ ht.2 (Or.inl hm)⟩
-  have hp : d.proj (deriv γ.2.2.extend t) = deriv θ t := by
-    apply d.proj.apply_deriv_eq_of_comp rfl hdt.hasDerivAt
-    by_cases hm : θ t ∈ T
-    · exact Or.inr (not_ne_iff.mp fun hz ↦ ht.2 (Or.inr ⟨hm, hz⟩))
-    · refine Or.inl ?_
-      rw [show γ.2.2.extend = d.graph g ∘ θ from funext h.extend_eq]
-      exact d.differentiableAt_graph_comp hdg hdt (hmap (Ioo_subset_Icc_self ht.1)) hm
-  have he : f (θ t) = P (γ.2.2.extend t) := by
-    dsimp only [f]
-    rw [projIcc_of_mem hab (hmap (Ioo_subset_Icc_self ht.1)), ← h.extend_eq]
-  simpa only [he, hdt.hasDerivAt.deriv, hp, smul_eq_mul, mul_comm, Function.comp_apply] using
-    ((hdA (θ t)).scomp t hdt.hasDerivAt).sub_const (A (θ 0))
+  have hd := (hdA t (by simpa only [uIoo_of_le zero_le_one] using ht)).sub_const (A (θ 0))
+  rw [← he] at hd
+  have heval := (h.extend_eq t).symm
+  simpa only [θ, Function.comp_apply, heval] using hd
 
 private theorem CoordinatePrimitive.trans {d : Coordinate} {P : ℂ → ℝ}
     {p q r : ℂ} {γ : Path p q} {δ : Path q r} {F G : ℝ → ℝ}
@@ -107,8 +88,10 @@ private theorem CoordinatePrimitive.trans {d : Coordinate} {P : ℂ → ℝ}
     (fun t : ℝ ↦ t / 2) '' s ∪ (fun t : ℝ ↦ (t + 1) / 2) '' u ∪ {1 / 2},
     ((hs.image _).union (hu.image _)).union (countable_singleton _), ?_⟩
   · intro t ht
-    have ht' : t = 1 / 2 := by simpa only [show {t : ℝ | t ≤ 1 / 2} = Iic (1 / 2) from rfl,
-      frontier_Iic, mem_singleton_iff] using ht
+    -- Identify the switching set with the half-line to evaluate its frontier.
+    have hset : {t : ℝ | t ≤ 1 / 2} = Iic (1 / 2) := rfl
+    have ht' : t = 1 / 2 := by
+      simpa only [hset, frontier_Iic, mem_singleton_iff] using ht
     subst t
     norm_num [hG0]
   · norm_num [hF0]
@@ -266,8 +249,9 @@ theorem PiecewiseGraphArc.arcIntegral_trans {d : Coordinate} {U : Set ℂ} {p q 
   have hj := (hF.trans hG).hasIntegral.integral_eq
   have hf := hF.hasIntegral.integral_eq
   have hg := hG.hasIntegral.integral_eq
-  simp only [show ¬(1 : ℝ) ≤ 1 / 2 by norm_num, ite_false,
-    show 2 * (1 : ℝ) - 1 = 1 by norm_num] at hj
+  have hright : ¬(1 : ℝ) ≤ 1 / 2 := by norm_num
+  have hendpoint : 2 * (1 : ℝ) - 1 = 1 := by norm_num
+  simp only [hright, ite_false, hendpoint] at hj
   rw [arcIntegral_def, arcIntegral_def, arcIntegral_def]
   exact hj.trans (congrArg₂ (· + ·) hf.symm hg.symm)
 

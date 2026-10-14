@@ -22,17 +22,6 @@ public section
 open MeasureTheory Set
 open scoped Topology
 
-/-- A constant real projection has zero projected derivative, including where the curve
-is not differentiable and its total derivative is defined to be zero. -/
-theorem ContinuousLinearMap.apply_deriv_eq_zero_of_forall_eq {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (L : E →L[ℝ] ℝ) {γ : ℝ → E} {c : ℝ}
-    (hγ : ∀ t, L (γ t) = c) (t : ℝ) : L (deriv γ t) = 0 := by
-  by_cases h : DifferentiableAt ℝ γ t
-  · have hp := L.hasFDerivAt.comp_hasDerivAt t h.hasDerivAt
-    rw [show L ∘ γ = fun _ ↦ c from funext hγ] at hp
-    exact hp.unique (hasDerivAt_const t c)
-  · rw [deriv_zero_of_not_differentiableAt h, map_zero]
-
 /-- A real projection has the prescribed derivative if the curve is differentiable, or if
 the derivative of the projected curve vanishes. -/
 theorem ContinuousLinearMap.apply_deriv_eq_of_comp {E : Type*} [NormedAddCommGroup E]
@@ -45,6 +34,13 @@ theorem ContinuousLinearMap.apply_deriv_eq_of_comp {E : Type*} [NormedAddCommGro
     exact hproj.unique hθ
   · have hzero : θ' = 0 := hθ.deriv.symm.trans (hγ.resolve_left hdγ)
     rw [deriv_zero_of_not_differentiableAt hdγ, map_zero, hzero]
+
+/-- A constant real projection has zero projected derivative, including where the curve
+is not differentiable and its total derivative is defined to be zero. -/
+theorem ContinuousLinearMap.apply_deriv_eq_zero_of_forall_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (L : E →L[ℝ] ℝ) {γ : ℝ → E} {c : ℝ}
+    (hγ : ∀ t, L (γ t) = c) (t : ℝ) : L (deriv γ t) = 0 :=
+  L.apply_deriv_eq_of_comp (funext hγ) (hasDerivAt_const t c) (Or.inr (deriv_const t c))
 
 /-- A real projection of a curve has the prescribed derivative almost everywhere, even when
 exceptional projection levels have uncountable preimages. -/
