@@ -82,23 +82,12 @@ private theorem GraphArc.coordinatePrimitive {d : Coordinate} {g : ℝ → ℝ} 
   intro t ht
   have hdt := hdθ t ⟨ht.1, fun hm ↦ ht.2 (Or.inl hm)⟩
   have hp : d.proj (deriv γ.2.2.extend t) = deriv θ t := by
-    by_cases hd : DifferentiableAt ℝ γ.2.2.extend t
-    · exact (d.proj.hasFDerivAt.comp_hasDerivAt t hd.hasDerivAt).deriv.symm
-    · have hm : θ t ∈ T := by
-        by_contra hm
-        have hb := hmap (Ioo_subset_Icc_self ht.1)
-        have he : γ.2.2.extend = d.graph g ∘ θ := funext h.extend_eq
-        apply hd
-        rw [he]
-        have hi : θ t ∈ Ioo a b := by
-          rw [← Icc_sdiff_both]
-          exact ⟨hb, fun h ↦ hm (Or.inr h)⟩
-        exact (d.differentiableAt_graph (hdg (θ t)
-          ⟨hi, fun h ↦ hm (Or.inl h)⟩)).comp t hdt
-      have hz : deriv θ t = 0 := by
-        by_contra hz
-        exact ht.2 (Or.inr ⟨hm, hz⟩)
-      rw [deriv_zero_of_not_differentiableAt hd, map_zero, hz]
+    apply d.proj.apply_deriv_eq_of_comp rfl hdt.hasDerivAt
+    by_cases hm : θ t ∈ T
+    · exact Or.inr (not_ne_iff.mp fun hz ↦ ht.2 (Or.inr ⟨hm, hz⟩))
+    · refine Or.inl ?_
+      rw [show γ.2.2.extend = d.graph g ∘ θ from funext h.extend_eq]
+      exact d.differentiableAt_graph_comp hdg hdt (hmap (Ioo_subset_Icc_self ht.1)) hm
   have he : f (θ t) = P (γ.2.2.extend t) := by
     dsimp only [f]
     rw [projIcc_of_mem hab (hmap (Ioo_subset_Icc_self ht.1)), ← h.extend_eq]

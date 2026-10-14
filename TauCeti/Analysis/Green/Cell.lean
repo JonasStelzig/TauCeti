@@ -7,6 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Topology.Order.Compact
+public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Linear
+import Mathlib.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # Planar cells between continuous graphs
@@ -15,10 +19,13 @@ The vertical region between two graphs includes both graphs and the two endpoint
 horizontal region swaps the two coordinates. Continuous graphs on the base interval suffice for
 compactness and a null frontier; no differentiability or absolute continuity is required.
 
-Degenerate fibers and empty fibers are allowed by the geometric API.
+Degenerate fibers and empty fibers are allowed by the geometric API. The coordinate API
+selects either cell direction and its graph parametrization.
 -/
 
 public section
+
+noncomputable section
 
 open MeasureTheory Set
 open scoped Topology
@@ -32,6 +39,140 @@ def verticalRegion (a b : ℝ) (lower upper : ℝ → ℝ) : Set ℂ :=
 /-- A closed horizontal region between two real graphs over `[a,b]`. -/
 def horizontalRegion (a b : ℝ) (lower upper : ℝ → ℝ) : Set ℂ :=
   {z | z.im ∈ Icc a b ∧ z.re ∈ Icc (lower z.im) (upper z.im)}
+
+/-- The graph arc `t ↦ (t, graph t)` in a vertical cell. -/
+def verticalGraph (graph : ℝ → ℝ) (t : ℝ) : ℂ := ⟨t, graph t⟩
+
+/-- The graph arc `t ↦ (graph t, t)` in a horizontal cell. -/
+def horizontalGraph (graph : ℝ → ℝ) (t : ℝ) : ℂ := ⟨graph t, t⟩
+
+/-- Real coordinate of a vertical-cell graph. -/
+@[simp]
+theorem verticalGraph_re (graph : ℝ → ℝ) (t : ℝ) : (verticalGraph graph t).re = t := (rfl)
+
+/-- Imaginary coordinate of a vertical-cell graph. -/
+@[simp]
+theorem verticalGraph_im (graph : ℝ → ℝ) (t : ℝ) :
+    (verticalGraph graph t).im = graph t := (rfl)
+
+/-- Real coordinate of a horizontal-cell graph. -/
+@[simp]
+theorem horizontalGraph_re (graph : ℝ → ℝ) (t : ℝ) :
+    (horizontalGraph graph t).re = graph t := (rfl)
+
+/-- Imaginary coordinate of a horizontal-cell graph. -/
+@[simp]
+theorem horizontalGraph_im (graph : ℝ → ℝ) (t : ℝ) : (horizontalGraph graph t).im = t := (rfl)
+
+/-- A vertical-cell graph is continuous wherever its graph function is continuous. -/
+theorem continuousOn_verticalGraph {s : Set ℝ} {graph : ℝ → ℝ} (h : ContinuousOn graph s) :
+    ContinuousOn (verticalGraph graph) s :=
+  Complex.equivRealProdCLM.symm.continuous.comp_continuousOn (continuousOn_id.prodMk h)
+
+/-- A horizontal-cell graph is continuous wherever its graph function is continuous. -/
+theorem continuousOn_horizontalGraph {s : Set ℝ} {graph : ℝ → ℝ} (h : ContinuousOn graph s) :
+    ContinuousOn (horizontalGraph graph) s :=
+  Complex.equivRealProdCLM.symm.continuous.comp_continuousOn (h.prodMk continuousOn_id)
+
+/-- Derivative of a vertical-cell graph at a differentiability point. -/
+theorem hasDerivAt_verticalGraph {graph : ℝ → ℝ} {graph' t : ℝ}
+    (h : HasDerivAt graph graph' t) : HasDerivAt (verticalGraph graph) ⟨1, graph'⟩ t := by
+  exact Complex.equivRealProdCLM.symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t
+    ((hasDerivAt_id t).prodMk h)
+
+/-- Derivative of a horizontal-cell graph at a differentiability point. -/
+theorem hasDerivAt_horizontalGraph {graph : ℝ → ℝ} {graph' t : ℝ}
+    (h : HasDerivAt graph graph' t) : HasDerivAt (horizontalGraph graph) ⟨graph', 1⟩ t := by
+  exact Complex.equivRealProdCLM.symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t
+    (h.prodMk (hasDerivAt_id t))
+
+/-- The coordinate used by a directional Green identity. -/
+inductive Coordinate
+  | re
+  | im
+
+namespace Coordinate
+
+/-- The sign of the ordered base and fiber coordinates relative to the positive plane. -/
+def orientation : Coordinate → ℤ
+  | .re => 1
+  | .im => -1
+
+@[simp]
+theorem orientation_re : Coordinate.re.orientation = 1 := (rfl)
+
+@[simp]
+theorem orientation_im : Coordinate.im.orientation = -1 := (rfl)
+
+/-- The real linear coordinate projection. -/
+def proj : Coordinate → ℂ →L[ℝ] ℝ
+  | re => Complex.reCLM
+  | im => Complex.imCLM
+
+/-- A graph parametrized by the chosen coordinate. -/
+def graph (d : Coordinate) (g : ℝ → ℝ) : ℝ → ℂ :=
+  match d with
+  | re => verticalGraph g
+  | im => horizontalGraph g
+
+@[simp]
+theorem proj_re : Coordinate.re.proj = Complex.reCLM := (rfl)
+
+@[simp]
+theorem proj_im : Coordinate.im.proj = Complex.imCLM := (rfl)
+
+@[simp]
+theorem graph_re_apply (g : ℝ → ℝ) (t : ℝ) : Coordinate.re.graph g t = ⟨t, g t⟩ := by
+  simp only [graph]
+  exact Complex.ext (verticalGraph_re g t) (verticalGraph_im g t)
+
+@[simp]
+theorem graph_im_apply (g : ℝ → ℝ) (t : ℝ) : Coordinate.im.graph g t = ⟨g t, t⟩ := by
+  simp only [graph]
+  exact Complex.ext (horizontalGraph_re g t) (horizontalGraph_im g t)
+
+@[simp]
+theorem proj_graph (d : Coordinate) (g : ℝ → ℝ) (t : ℝ) : d.proj (d.graph g t) = t := by
+  cases d <;> simp [proj, graph]
+
+/-- Continuity of a graph in either coordinate. -/
+theorem continuousOn_graph (d : Coordinate) {g : ℝ → ℝ} {s : Set ℝ}
+    (hg : ContinuousOn g s) : ContinuousOn (d.graph g) s := by
+  cases d
+  · exact continuousOn_verticalGraph hg
+  · exact continuousOn_horizontalGraph hg
+
+/-- A graph is differentiable at every differentiability point of its graph function. -/
+theorem differentiableAt_graph (d : Coordinate) {g : ℝ → ℝ} {t : ℝ}
+    (hg : DifferentiableAt ℝ g t) : DifferentiableAt ℝ (d.graph g) t := by
+  cases d
+  · exact (hasDerivAt_verticalGraph hg.hasDerivAt).differentiableAt
+  · exact (hasDerivAt_horizontalGraph hg.hasDerivAt).differentiableAt
+
+/-- The planar region between two graphs in either base-coordinate direction. -/
+def region (d : Coordinate) (a b : ℝ) (lower upper : ℝ → ℝ) : Set ℂ :=
+  match d with
+  | .re => verticalRegion a b lower upper
+  | .im => horizontalRegion a b lower upper
+
+@[simp] theorem region_re (a b : ℝ) (lower upper : ℝ → ℝ) :
+    Coordinate.re.region a b lower upper = verticalRegion a b lower upper := by rfl
+
+@[simp] theorem region_im (a b : ℝ) (lower upper : ℝ → ℝ) :
+    Coordinate.im.region a b lower upper = horizontalRegion a b lower upper := by rfl
+
+/-- A coordinate graph composed with a differentiable parameter is differentiable when its
+coordinate lies in the base interval and avoids the exceptional levels and endpoints. -/
+theorem differentiableAt_graph_comp (d : Coordinate) {g θ : ℝ → ℝ} {a b t : ℝ}
+    {S : Set ℝ} (hg : ∀ x ∈ Ioo a b \ S, DifferentiableAt ℝ g x)
+    (hθ : DifferentiableAt ℝ θ t) (hmem : θ t ∈ Icc a b)
+    (havoid : θ t ∉ S ∪ {a, b}) : DifferentiableAt ℝ (d.graph g ∘ θ) t := by
+  have hi : θ t ∈ Ioo a b := by
+    rw [← Icc_sdiff_both]
+    exact ⟨hmem, fun h ↦ havoid (Or.inr h)⟩
+  exact (d.differentiableAt_graph (hg (θ t) ⟨hi, fun h ↦ havoid (Or.inl h)⟩)).comp t hθ
+
+end Coordinate
 
 variable {a b : ℝ} {lower upper : ℝ → ℝ} {z : ℂ}
 

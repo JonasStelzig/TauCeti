@@ -33,6 +33,19 @@ theorem ContinuousLinearMap.apply_deriv_eq_zero_of_forall_eq {E : Type*} [Normed
     exact hp.unique (hasDerivAt_const t c)
   · rw [deriv_zero_of_not_differentiableAt h, map_zero]
 
+/-- A real projection has the prescribed derivative if the curve is differentiable, or if
+the derivative of the projected curve vanishes. -/
+theorem ContinuousLinearMap.apply_deriv_eq_of_comp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (π : E →L[ℝ] ℝ) {θ : ℝ → ℝ} {γ : ℝ → E} {θ' t : ℝ}
+    (hπ : π ∘ γ = θ) (hθ : HasDerivAt θ θ' t)
+    (hγ : DifferentiableAt ℝ γ t ∨ deriv θ t = 0) : π (deriv γ t) = θ' := by
+  by_cases hdγ : DifferentiableAt ℝ γ t
+  · have hproj := π.hasFDerivAt.comp_hasDerivAt t hdγ.hasDerivAt
+    rw [hπ] at hproj
+    exact hproj.unique hθ
+  · have hzero : θ' = 0 := hθ.deriv.symm.trans (hγ.resolve_left hdγ)
+    rw [deriv_zero_of_not_differentiableAt hdγ, map_zero, hzero]
+
 /-- A real projection of a curve has the prescribed derivative almost everywhere, even when
 exceptional projection levels have uncountable preimages. -/
 theorem ContinuousLinearMap.apply_deriv_ae_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -48,13 +61,10 @@ theorem ContinuousLinearMap.apply_deriv_ae_eq {E : Type*} [NormedAddCommGroup E]
   have htb : t ≠ b := fun h ↦ hts (Or.inr (by simp [h]))
   have ht' : t ∈ Ioo a b \ s :=
     ⟨⟨ht.1, lt_of_le_of_ne ht.2 htb⟩, fun h ↦ hts (Or.inl h)⟩
+  apply π.apply_deriv_eq_of_comp hπ (hdθ t ht')
   by_cases hγ : DifferentiableAt ℝ γ t
-  · have hproj := π.hasFDerivAt.comp_hasDerivAt t hγ.hasDerivAt
-    rw [hπ] at hproj
-    exact hproj.unique (hdθ t ht')
+  · exact Or.inl hγ
   · have hmem : θ t ∈ S := by
       by_contra h
       exact hγ (hdγ t ht' h)
-    have hzero : deriv θ t = 0 := hlevel hmem
-    rw [(hdθ t ht').deriv] at hzero
-    rw [deriv_zero_of_not_differentiableAt hγ, map_zero, hzero]
+    exact Or.inr (hlevel hmem)

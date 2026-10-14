@@ -90,23 +90,22 @@ inductive NullChain (d : Coordinate) (U : Set ℂ) : BoundaryChain → Prop
       (h0 : θ 0 = 0) (h1 : θ 1 = 1) (he : ∀ t : unitInterval, γ t = δ.extend (θ t)) :
       NullChain d U (ofPath γ - ofPath δ)
 
+private def nullChainSubgroup (d : Coordinate) (U : Set ℂ) : AddSubgroup BoundaryChain where
+  carrier := NullChain d U
+  zero_mem' := .zero
+  add_mem' := .add
+  neg_mem' := .neg
+
 /-- Integer multiplicities preserve geometric null-chain certificates. -/
 theorem NullChain.zsmul {d : Coordinate} {U : Set ℂ} {c : BoundaryChain}
-    (h : NullChain d U c) (n : ℤ) : NullChain d U (n • c) := by
-  let H : AddSubgroup BoundaryChain :=
-    { carrier := NullChain d U, zero_mem' := .zero, add_mem' := .add, neg_mem' := .neg }
-  exact H.zsmul_mem h n
+    (h : NullChain d U c) (n : ℤ) : NullChain d U (n • c) :=
+  (nullChainSubgroup d U).zsmul_mem h n
 
 /-- Independent geometric comparisons can be added over any finite family. -/
 theorem NullChain.sum {d : Coordinate} {U : Set ℂ} {ι : Type*} (s : Finset ι)
     (c : ι → BoundaryChain) (h : ∀ i ∈ s, NullChain d U (c i)) :
-    NullChain d U (∑ i ∈ s, c i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using (NullChain.zero : NullChain d U 0)
-  | @insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact (h i (Finset.mem_insert_self _ _)).add (ih (fun j hj ↦ h j (Finset.mem_insert_of_mem hj)))
+    NullChain d U (∑ i ∈ s, c i) :=
+  (nullChainSubgroup d U).sum_mem h
 
 /-- Graph reparametrizations with the same endpoints represent the same directional boundary. -/
 theorem NullChain.graph_reparam {d : Coordinate} {U : Set ℂ} {g : ℝ → ℝ} {a b : ℝ}

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Contour.Cauchy.PrincipalValue.Basic
 import TauCeti.Analysis.Contour.Curve.ExcisionMeasure
 import TauCeti.Analysis.Contour.Curve.Distance
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Calculus.Deriv.CountableLevels
 
 /-!
@@ -490,12 +489,9 @@ private theorem tendsto_truncatedIntegrand_sub_ae {γ : ℝ → ℂ} {a b : ℝ}
         (𝓝[>] (0 : ℝ)) (𝓝 (0 : ℂ)) := by
   classical
   have hNcount : {t : ℝ | deriv γ t ≠ 0 ∧ γ t ∈ (↑(S₁ ∪ S₂) : Set ℂ)}.Countable := by
-    have hsub : {t : ℝ | deriv γ t ≠ 0 ∧ γ t ∈ (↑(S₁ ∪ S₂) : Set ℂ)} ⊆
-        ⋃ c ∈ (↑(S₁ ∪ S₂) : Set ℂ), {t : ℝ | γ t = c ∧ deriv γ t ≠ 0} := by
-      rintro t ⟨hd, hc⟩
-      exact Set.mem_biUnion hc ⟨rfl, hd⟩
-    exact ((S₁ ∪ S₂).finite_toSet.countable.biUnion
-      (fun c _ => TauCeti.countable_setOf_eq_and_deriv_ne_zero γ c)).mono hsub
+    refine (TauCeti.countable_setOf_mem_and_deriv_ne_zero γ
+      (S₁ ∪ S₂).finite_toSet.countable).mono ?_
+    exact fun _ ht ↦ ⟨ht.2, ht.1⟩
   have hN0 : MeasureTheory.volume {t : ℝ | deriv γ t ≠ 0 ∧ γ t ∈ (↑(S₁ ∪ S₂) : Set ℂ)} = 0 :=
     hNcount.measure_zero _
   filter_upwards [MeasureTheory.compl_mem_ae_iff.mpr hN0] with t htN _hI

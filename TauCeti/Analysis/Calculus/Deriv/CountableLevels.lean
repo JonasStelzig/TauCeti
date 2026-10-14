@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
@@ -16,8 +15,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 A nonzero derivative isolates a real function's level-set point. Consequently the derivative
 vanishes almost everywhere on the preimage of any countable set of levels, even when that
-preimage is uncountable. Finite-exception C¹ regularity supplies a countable differentiability
-exception set in the interior of an interval.
+preimage is uncountable.
 -/
 
 public section
@@ -49,18 +47,6 @@ theorem countable_setOf_mem_and_deriv_ne_zero {E : Type*} [NormedAddCommGroup E]
     {t | θ t ∈ S ∧ deriv θ t ≠ 0}.Countable := by
   refine (hS.biUnion (fun c _ ↦ countable_setOf_eq_and_deriv_ne_zero θ c)).mono fun t ht ↦ ?_
   exact mem_iUnion.mpr ⟨θ t, mem_iUnion.mpr ⟨ht.1, ⟨rfl, ht.2⟩⟩⟩
-
-/-- Finite-exception C¹ regularity supplies differentiability off a countable set in the
-interior interval. -/
-theorem exists_countable_differentiableAt_of_finite_exceptions
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ} {f : ℝ → E}
-    (h : ∃ s : Set ℝ, s.Finite ∧ ContDiffOn ℝ 1 f (Icc a b \ s)) :
-    ∃ s : Set ℝ, s.Countable ∧ ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ f t := by
-  obtain ⟨s, hs, hf⟩ := h
-  refine ⟨s, hs.countable, ?_⟩
-  intro t ht
-  exact (hf.contDiffAt (Filter.inter_mem (Icc_mem_nhds ht.1.1 ht.1.2)
-    (hs.isClosed.isOpen_compl.mem_nhds ht.2))).differentiableAt (by norm_num)
 
 end TauCeti
 

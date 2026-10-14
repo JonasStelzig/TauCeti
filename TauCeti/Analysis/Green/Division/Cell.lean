@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Green.BoundaryChain.Cell
-import TauCeti.Analysis.Calculus.Deriv.CountableLevels
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
 
 /-!
 # Graph cells for finite directional divisions
@@ -24,6 +24,19 @@ noncomputable section
 open MeasureTheory Set
 
 namespace TauCeti.Green
+
+/-- Finite-exception C¹ regularity supplies differentiability off a countable set in the
+interior interval. -/
+private theorem exists_countable_differentiableAt_of_finite_exceptions
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ} {f : ℝ → E}
+    (h : ∃ s : Set ℝ, s.Finite ∧ ContDiffOn ℝ 1 f (Icc a b \ s)) :
+    ∃ s : Set ℝ, s.Countable ∧ ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ f t := by
+  obtain ⟨s, hs, hf⟩ := h
+  refine ⟨s, hs.countable, ?_⟩
+  intro t ht
+  exact (hf.contDiffAt (Filter.inter_mem (Icc_mem_nhds ht.1.1 ht.1.2)
+    (hs.isClosed.isOpen_compl.mem_nhds ht.2))).differentiableAt (by norm_num)
+
 
 /-- A graph-cell presentation with `C¹` graphs away from finitely many exceptions.
 Only values on the base interval are stored. -/
@@ -79,13 +92,13 @@ theorem lowerFun_le_upperFun (K : GraphCell) {x : ℝ} (hx : x ∈ Icc K.a K.b) 
 theorem exists_countable_differentiableAt_lowerFun (K : GraphCell) :
     ∃ s : Set ℝ, s.Countable ∧
       ∀ t ∈ Ioo K.a K.b \ s, DifferentiableAt ℝ K.lowerFun t :=
-  TauCeti.exists_countable_differentiableAt_of_finite_exceptions K.lower_regular
+  exists_countable_differentiableAt_of_finite_exceptions K.lower_regular
 
 /-- Finite-exception `C¹` regularity supplies the graph-arc hypothesis for the upper edge. -/
 theorem exists_countable_differentiableAt_upperFun (K : GraphCell) :
     ∃ s : Set ℝ, s.Countable ∧
       ∀ t ∈ Ioo K.a K.b \ s, DifferentiableAt ℝ K.upperFun t :=
-  TauCeti.exists_countable_differentiableAt_of_finite_exceptions K.upper_regular
+  exists_countable_differentiableAt_of_finite_exceptions K.upper_regular
 
 /-- The planar cell, in either base-coordinate direction. -/
 def region (K : GraphCell) (d : Coordinate) : Set ℂ :=
@@ -182,13 +195,17 @@ theorem ofFunctions_a : (ofFunctions a b hab lower upper hl hu hlu hdl hdu).a = 
 @[simp]
 theorem ofFunctions_b : (ofFunctions a b hab lower upper hl hu hlu hdl hdu).b = b := (rfl)
 
-theorem ofFunctions_lowerFun {x : ℝ} (hx : x ∈ Icc a b) :
-    (ofFunctions a b hab lower upper hl hu hlu hdl hdu).lowerFun x = lower x :=
-  IccExtend_of_mem hab.le _ hx
+@[simp]
+theorem ofFunctions_lower
+    (x : Icc (ofFunctions a b hab lower upper hl hu hlu hdl hdu).a
+      (ofFunctions a b hab lower upper hl hu hlu hdl hdu).b) :
+    (ofFunctions a b hab lower upper hl hu hlu hdl hdu).lower x = lower x := (rfl)
 
-theorem ofFunctions_upperFun {x : ℝ} (hx : x ∈ Icc a b) :
-    (ofFunctions a b hab lower upper hl hu hlu hdl hdu).upperFun x = upper x :=
-  IccExtend_of_mem hab.le _ hx
+@[simp]
+theorem ofFunctions_upper
+    (x : Icc (ofFunctions a b hab lower upper hl hu hlu hdl hdu).a
+      (ofFunctions a b hab lower upper hl hu hlu hdl hdu).b) :
+    (ofFunctions a b hab lower upper hl hu hlu hdl hdu).upper x = upper x := (rfl)
 
 end ofFunctions
 
