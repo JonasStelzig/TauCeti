@@ -136,8 +136,7 @@ theorem GraphArc.trans_left {d : Coordinate} {g : ℝ → ℝ} {a b : ℝ} {p q 
     simp only [Function.comp_apply, id_eq]
     rw [γ.extend_apply hx, he ⟨x, hx⟩]
 
-/-- The right piece inherits the certificate by applying left restriction to the reversed
-join; reversal requires no additional regularity assumption. -/
+/-- The right piece of a joined graph arc inherits its graph certificate. -/
 theorem GraphArc.trans_right {d : Coordinate} {g : ℝ → ℝ} {a b : ℝ} {p q r : ℂ}
     {γ : Path p q} {δ : Path q r} (h : GraphArc d g a b ⟨p, r, γ.trans δ⟩) :
     GraphArc d g a b ⟨q, r, δ⟩ := by

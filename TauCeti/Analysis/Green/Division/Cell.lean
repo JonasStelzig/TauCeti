@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Green.BoundaryChain.Cell
-public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import TauCeti.Analysis.Calculus.ContDiff.FiniteExceptions
 
 /-!
 # Graph cells for finite directional divisions
@@ -24,19 +24,6 @@ noncomputable section
 open MeasureTheory Set
 
 namespace TauCeti.Green
-
-/-- Finite-exception C¹ regularity supplies differentiability off a countable set in the
-interior interval. -/
-private theorem exists_countable_differentiableAt_of_finite_exceptions
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ} {f : ℝ → E}
-    (h : ∃ s : Set ℝ, s.Finite ∧ ContDiffOn ℝ 1 f (Icc a b \ s)) :
-    ∃ s : Set ℝ, s.Countable ∧ ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ f t := by
-  obtain ⟨s, hs, hf⟩ := h
-  refine ⟨s, hs.countable, ?_⟩
-  intro t ht
-  exact (hf.contDiffAt (Filter.inter_mem (Icc_mem_nhds ht.1.1 ht.1.2)
-    (hs.isClosed.isOpen_compl.mem_nhds ht.2))).differentiableAt (by norm_num)
-
 
 /-- A graph-cell presentation with `C¹` graphs away from finitely many exceptions.
 Only values on the base interval are stored. -/
@@ -91,14 +78,16 @@ theorem lowerFun_le_upperFun (K : GraphCell) {x : ℝ} (hx : x ∈ Icc K.a K.b) 
 /-- Finite-exception `C¹` regularity supplies the graph-arc hypothesis for the lower edge. -/
 theorem exists_countable_differentiableAt_lowerFun (K : GraphCell) :
     ∃ s : Set ℝ, s.Countable ∧
-      ∀ t ∈ Ioo K.a K.b \ s, DifferentiableAt ℝ K.lowerFun t :=
-  exists_countable_differentiableAt_of_finite_exceptions K.lower_regular
+      ∀ t ∈ Ioo K.a K.b \ s, DifferentiableAt ℝ K.lowerFun t := by
+  obtain ⟨s, hs, h⟩ := K.lower_regular
+  exact h.exists_countable_differentiableAt_of_finite hs
 
 /-- Finite-exception `C¹` regularity supplies the graph-arc hypothesis for the upper edge. -/
 theorem exists_countable_differentiableAt_upperFun (K : GraphCell) :
     ∃ s : Set ℝ, s.Countable ∧
-      ∀ t ∈ Ioo K.a K.b \ s, DifferentiableAt ℝ K.upperFun t :=
-  exists_countable_differentiableAt_of_finite_exceptions K.upper_regular
+      ∀ t ∈ Ioo K.a K.b \ s, DifferentiableAt ℝ K.upperFun t := by
+  obtain ⟨s, hs, h⟩ := K.upper_regular
+  exact h.exists_countable_differentiableAt_of_finite hs
 
 /-- The planar cell, in either base-coordinate direction. -/
 def region (K : GraphCell) (d : Coordinate) : Set ℂ :=

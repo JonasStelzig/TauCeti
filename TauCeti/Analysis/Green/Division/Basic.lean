@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Green.Division.Cell
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Finite graph-cell divisions
@@ -61,15 +62,10 @@ theorem integrableOn_iff (V : Division d D) {f : ℂ → ℝ} :
 theorem integral_eq_sum (V : Division d D) {f : ℂ → ℝ}
     (hf : ∀ K ∈ V.cells, IntegrableOn f (K.region d)) :
     (∫ z in D, f z) = ∑ K ∈ V.cells, ∫ z in K.region d, f z := by
-  have hpair : Pairwise (fun K L : V.cells ↦ AEDisjoint volume (K.val.region d) (L.val.region d)) :=
-    fun K L hKL ↦ V.aedisjoint K.prop L.prop (fun h ↦ hKL (Subtype.ext h))
-  have hi := integral_iUnion_ae (fun K : V.cells ↦ (K.val.measurableSet_region d).nullMeasurableSet)
-    hpair (by simpa only [iUnion_subtype, V.covers] using V.integrableOn_iff.mpr hf)
-  rw [tsum_fintype] at hi
-  calc
-    (∫ z in D, f z) = ∑ K : V.cells, ∫ z in K.val.region d, f z := by
-      simpa only [iUnion_subtype, V.covers] using hi
-    _ = _ := Finset.sum_coe_sort V.cells (fun K : GraphCell ↦ ∫ z in K.region d, f z)
+  simpa only [V.covers] using
+    TauCeti.MeasureTheory.integral_biUnion_finset₀ V.cells V.aedisjoint
+      (fun K _ ↦ (K.measurableSet_region d).nullMeasurableSet)
+      (by simpa only [V.covers] using V.integrableOn_iff.mpr hf)
 
 /-- The sum of the actual signed cell-boundary chains. -/
 def boundary (V : Division d D) : BoundaryChain := ∑ K ∈ V.cells, K.boundary d

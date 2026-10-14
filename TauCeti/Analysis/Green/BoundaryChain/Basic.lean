@@ -159,6 +159,18 @@ theorem integrable_neg_iff {L : ℂ →L[ℝ] ℝ} {P : ℂ → ℝ} {c : Bounda
     Integrable L P (-c) ↔ Integrable L P c := by
   simp [Integrable]
 
+/-- Chain subtraction preserves gauge integrability. -/
+theorem Integrable.sub {L : ℂ →L[ℝ] ℝ} {P : ℂ → ℝ} {c d : BoundaryChain}
+    (hc : Integrable L P c) (hd : Integrable L P d) : Integrable L P (c - d) := by
+  rw [sub_eq_add_neg]
+  exact hc.add (integrable_neg_iff.mpr hd)
+
+/-- Integrability of a finite family of chains gives integrability of their sum. -/
+theorem Integrable.sum {L : ℂ →L[ℝ] ℝ} {P : ℂ → ℝ} {ι : Type*} (s : Finset ι)
+    (c : ι → BoundaryChain) (h : ∀ i ∈ s, Integrable L P (c i)) :
+    Integrable L P (∑ i ∈ s, c i) :=
+  Finset.sum_induction _ _ (fun _ _ h₁ h₂ ↦ h₁.add h₂) (integrable_zero _ _) h
+
 /-- Gauge integrability is stable under integer coefficients. -/
 theorem Integrable.zsmul {L : ℂ →L[ℝ] ℝ} {P : ℂ → ℝ} {c : BoundaryChain}
     (hc : Integrable L P c) (n : ℤ) : Integrable L P (n • c) := by

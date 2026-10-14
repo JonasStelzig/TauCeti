@@ -169,9 +169,8 @@ theorem NullChain.integrable_and_integral_eq_zero {d : Coordinate} {U : Set ℂ}
     rw [integral_eq_boundary_of_graph harcs (hP.mono hgraph), hboundary, map_zero]
   | join hγ hδ =>
     refine ⟨?_, ?_⟩
-    · rw [sub_eq_add_neg]
-      exact ((hγ.trans hδ).integrable hP).add
-        (integrable_neg_iff.mpr ((hγ.integrable hP).add (hδ.integrable hP)))
+    · exact ((hγ.trans hδ).integrable hP).sub
+        ((hγ.integrable hP).add (hδ.integrable hP))
     · rw [map_sub, map_add, integral_ofPath, integral_ofPath, integral_ofPath,
         hγ.arcIntegral_trans hδ hP, sub_self]
   | reverse hγ =>
@@ -179,9 +178,8 @@ theorem NullChain.integrable_and_integral_eq_zero {d : Coordinate} {U : Set ℂ}
     rw [map_add, integral_ofPath, integral_ofPath, hγ.arcIntegral_symm hP, add_neg_cancel]
   | reparam hδ θ hθ hdθ hdδ hfib hmap h0 h1 he =>
     refine ⟨?_, ?_⟩
-    · rw [sub_eq_add_neg]
-      exact ((hδ.reparam θ hθ hdθ hdδ hfib hmap h0 h1 he).integrable hP).add
-        (integrable_neg_iff.mpr (hδ.integrable hP))
+    · exact ((hδ.reparam θ hθ hdθ hdδ hfib hmap h0 h1 he).integrable hP).sub
+        (hδ.integrable hP)
     · rw [map_sub, integral_ofPath, integral_ofPath,
         hδ.arcIntegral_reparam hθ hdθ hdδ hfib hmap h0 h1 he hP, sub_self]
 
@@ -200,9 +198,7 @@ theorem NullChain.integrable_iff {d : Coordinate} {U : Set ℂ} {c e : BoundaryC
   have hi := (h.integrable_and_integral_eq_zero hP).1
   constructor
   · intro hc
-    have := hc.add (integrable_neg_iff.mpr hi)
-    have heq : c + -(c - e) = e := by abel
-    rwa [heq] at this
+    simpa only [sub_sub_cancel] using hc.sub hi
   · intro he
     have := hi.add he
     simpa only [sub_add_cancel] using this

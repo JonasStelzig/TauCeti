@@ -77,10 +77,8 @@ theorem integrable_and_integral_cellBoundary (d : Coordinate) {a b : ℝ}
       (P := P) (continuousOn_empty P)
   constructor
   · unfold cellBoundary
-    rw [quadrilateral_def, sub_eq_add_neg, sub_eq_add_neg]
-    exact (((hL.integrable hPl).add hR.1).add
-      (integrable_neg_iff.mpr (hU.integrable hPu))).add
-        (integrable_neg_iff.mpr hA.1) |>.zsmul _
+    rw [quadrilateral_def]
+    exact (((hL.integrable hPl).add hR.1).sub (hU.integrable hPu)).sub hA.1 |>.zsmul _
   · simp only [cellBoundary, map_zsmul, quadrilateral_def, map_sub, map_add,
       integral_ofPath, hL.arcIntegral_eq hPl, hU.arcIntegral_eq hPu, Coordinate.proj_graph]
     have hR' := hR.2
@@ -153,9 +151,8 @@ theorem cellBoundary_rectangle_re_eq_im (a b c e : ℝ) :
   rw [hre (fun _ ↦ c), hre (fun _ ↦ e), him (fun _ ↦ a), him (fun _ ↦ b)]
   abel
 
-/-- The unit square has nonzero circulation for `y dx`: this checks the orientation and
-exercises graph certificates and integrability on a nondegenerate cell. -/
-theorem integral_cellBoundary_unitSquare :
+/- The `y dx` integral over the positively oriented unit-square boundary is `-1`. -/
+example :
     integral Complex.reCLM (fun z : ℂ ↦ z.im)
       (cellBoundary .re 0 1 (fun _ ↦ 0) (fun _ ↦ 1)
         continuousOn_const continuousOn_const) = -1 := by

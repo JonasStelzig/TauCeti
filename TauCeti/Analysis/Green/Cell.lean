@@ -40,52 +40,6 @@ def verticalRegion (a b : ℝ) (lower upper : ℝ → ℝ) : Set ℂ :=
 def horizontalRegion (a b : ℝ) (lower upper : ℝ → ℝ) : Set ℂ :=
   {z | z.im ∈ Icc a b ∧ z.re ∈ Icc (lower z.im) (upper z.im)}
 
-/-- The graph arc `t ↦ (t, graph t)` in a vertical cell. -/
-def verticalGraph (graph : ℝ → ℝ) (t : ℝ) : ℂ := ⟨t, graph t⟩
-
-/-- The graph arc `t ↦ (graph t, t)` in a horizontal cell. -/
-def horizontalGraph (graph : ℝ → ℝ) (t : ℝ) : ℂ := ⟨graph t, t⟩
-
-/-- Real coordinate of a vertical-cell graph. -/
-@[simp]
-theorem verticalGraph_re (graph : ℝ → ℝ) (t : ℝ) : (verticalGraph graph t).re = t := (rfl)
-
-/-- Imaginary coordinate of a vertical-cell graph. -/
-@[simp]
-theorem verticalGraph_im (graph : ℝ → ℝ) (t : ℝ) :
-    (verticalGraph graph t).im = graph t := (rfl)
-
-/-- Real coordinate of a horizontal-cell graph. -/
-@[simp]
-theorem horizontalGraph_re (graph : ℝ → ℝ) (t : ℝ) :
-    (horizontalGraph graph t).re = graph t := (rfl)
-
-/-- Imaginary coordinate of a horizontal-cell graph. -/
-@[simp]
-theorem horizontalGraph_im (graph : ℝ → ℝ) (t : ℝ) : (horizontalGraph graph t).im = t := (rfl)
-
-/-- A vertical-cell graph is continuous wherever its graph function is continuous. -/
-theorem continuousOn_verticalGraph {s : Set ℝ} {graph : ℝ → ℝ} (h : ContinuousOn graph s) :
-    ContinuousOn (verticalGraph graph) s :=
-  Complex.equivRealProdCLM.symm.continuous.comp_continuousOn (continuousOn_id.prodMk h)
-
-/-- A horizontal-cell graph is continuous wherever its graph function is continuous. -/
-theorem continuousOn_horizontalGraph {s : Set ℝ} {graph : ℝ → ℝ} (h : ContinuousOn graph s) :
-    ContinuousOn (horizontalGraph graph) s :=
-  Complex.equivRealProdCLM.symm.continuous.comp_continuousOn (h.prodMk continuousOn_id)
-
-/-- Derivative of a vertical-cell graph at a differentiability point. -/
-theorem hasDerivAt_verticalGraph {graph : ℝ → ℝ} {graph' t : ℝ}
-    (h : HasDerivAt graph graph' t) : HasDerivAt (verticalGraph graph) ⟨1, graph'⟩ t := by
-  exact Complex.equivRealProdCLM.symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t
-    ((hasDerivAt_id t).prodMk h)
-
-/-- Derivative of a horizontal-cell graph at a differentiability point. -/
-theorem hasDerivAt_horizontalGraph {graph : ℝ → ℝ} {graph' t : ℝ}
-    (h : HasDerivAt graph graph' t) : HasDerivAt (horizontalGraph graph) ⟨graph', 1⟩ t := by
-  exact Complex.equivRealProdCLM.symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t
-    (h.prodMk (hasDerivAt_id t))
-
 /-- The coordinate used by a directional Green identity. -/
 inductive Coordinate
   | re
@@ -112,8 +66,8 @@ def proj : Coordinate → ℂ →L[ℝ] ℝ
 /-- A graph parametrized by the chosen coordinate. -/
 def graph (d : Coordinate) (g : ℝ → ℝ) : ℝ → ℂ :=
   match d with
-  | re => verticalGraph g
-  | im => horizontalGraph g
+  | re => fun t ↦ ⟨t, g t⟩
+  | im => fun t ↦ ⟨g t, t⟩
 
 @[simp]
 theorem proj_re : Coordinate.re.proj = Complex.reCLM := (rfl)
@@ -122,14 +76,10 @@ theorem proj_re : Coordinate.re.proj = Complex.reCLM := (rfl)
 theorem proj_im : Coordinate.im.proj = Complex.imCLM := (rfl)
 
 @[simp]
-theorem graph_re_apply (g : ℝ → ℝ) (t : ℝ) : Coordinate.re.graph g t = ⟨t, g t⟩ := by
-  simp only [graph]
-  exact Complex.ext (verticalGraph_re g t) (verticalGraph_im g t)
+theorem graph_re_apply (g : ℝ → ℝ) (t : ℝ) : Coordinate.re.graph g t = ⟨t, g t⟩ := (rfl)
 
 @[simp]
-theorem graph_im_apply (g : ℝ → ℝ) (t : ℝ) : Coordinate.im.graph g t = ⟨g t, t⟩ := by
-  simp only [graph]
-  exact Complex.ext (horizontalGraph_re g t) (horizontalGraph_im g t)
+theorem graph_im_apply (g : ℝ → ℝ) (t : ℝ) : Coordinate.im.graph g t = ⟨g t, t⟩ := (rfl)
 
 @[simp]
 theorem proj_graph (d : Coordinate) (g : ℝ → ℝ) (t : ℝ) : d.proj (d.graph g t) = t := by
@@ -139,15 +89,19 @@ theorem proj_graph (d : Coordinate) (g : ℝ → ℝ) (t : ℝ) : d.proj (d.grap
 theorem continuousOn_graph (d : Coordinate) {g : ℝ → ℝ} {s : Set ℝ}
     (hg : ContinuousOn g s) : ContinuousOn (d.graph g) s := by
   cases d
-  · exact continuousOn_verticalGraph hg
-  · exact continuousOn_horizontalGraph hg
+  · exact Complex.equivRealProdCLM.symm.continuous.comp_continuousOn
+      (continuousOn_id.prodMk hg)
+  · exact Complex.equivRealProdCLM.symm.continuous.comp_continuousOn
+      (hg.prodMk continuousOn_id)
 
 /-- A graph is differentiable at every differentiability point of its graph function. -/
 theorem differentiableAt_graph (d : Coordinate) {g : ℝ → ℝ} {t : ℝ}
     (hg : DifferentiableAt ℝ g t) : DifferentiableAt ℝ (d.graph g) t := by
   cases d
-  · exact (hasDerivAt_verticalGraph hg.hasDerivAt).differentiableAt
-  · exact (hasDerivAt_horizontalGraph hg.hasDerivAt).differentiableAt
+  · exact (Complex.equivRealProdCLM.symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t
+      ((hasDerivAt_id t).prodMk hg.hasDerivAt)).differentiableAt
+  · exact (Complex.equivRealProdCLM.symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t
+      (hg.hasDerivAt.prodMk (hasDerivAt_id t))).differentiableAt
 
 /-- The planar region between two graphs in either base-coordinate direction. -/
 def region (d : Coordinate) (a b : ℝ) (lower upper : ℝ → ℝ) : Set ℂ :=

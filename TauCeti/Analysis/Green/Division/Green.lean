@@ -14,8 +14,9 @@ public import TauCeti.Analysis.Green.BoundaryChain.CurveIntegral
 Each division contributes one directional identity. Geometric null-chain certificates compare
 its actual boundary with a common boundary presentation, modulo the unused coordinate. The
 vertical and horizontal divisions need not have the same cells, parametrizations, or edges.
-The field assumptions are continuity and existence of the used fiber derivatives, with no
-Fréchet differentiability or continuity of those derivatives.
+The field assumptions are continuity, existence of the used fiber derivatives, and cellwise
+area integrability of those derivatives. The curve-integral specialization also assumes arcwise
+circulation integrability. No Fréchet differentiability or continuity of the derivatives is needed.
 
 ## References
 
@@ -49,8 +50,8 @@ theorem integrable_and_integral_boundary (V : Division d D) {P R : ℂ → ℝ}
     K.integrable_and_integral_boundary d (hP.mono (V.region_subset hK)) (hdP K hK) (hR K hK)
   refine ⟨?_, V.integrableOn_iff.mpr hR, ?_⟩
   · rw [boundary_def]
-    exact Finset.sum_induction _ _ (fun _ _ h₁ h₂ ↦ h₁.add h₂)
-      (BoundaryChain.integrable_zero _ _) (fun K hK ↦ (hc K hK).1)
+    exact BoundaryChain.Integrable.sum V.cells (fun K ↦ K.boundary d)
+      (fun K hK ↦ (hc K hK).1)
   · rw [boundary_def, map_sum]
     have hs := Finset.sum_congr (s₁ := V.cells) rfl (fun K hK ↦ (hc K hK).2)
     rw [hs]
