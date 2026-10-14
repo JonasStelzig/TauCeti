@@ -85,18 +85,26 @@ theorem graph_im_apply (g : ℝ → ℝ) (t : ℝ) : Coordinate.im.graph g t = �
 theorem proj_graph (d : Coordinate) (g : ℝ → ℝ) (t : ℝ) : d.proj (d.graph g t) = t := by
   cases d <;> simp [proj, graph]
 
+/-- Express a coordinate graph through the inverse real-product equivalence. -/
+private theorem graph_eq_comp (d : Coordinate) (g : ℝ → ℝ) :
+    d.graph g = Complex.equivRealProdCLM.symm.toContinuousLinearMap ∘
+      (match d with | re => fun t ↦ (t, g t) | im => fun t ↦ (g t, t)) := by
+  cases d <;> rfl
+
 /-- Continuity of a graph in either coordinate. -/
 theorem continuousOn_graph (d : Coordinate) {g : ℝ → ℝ} {s : Set ℝ}
     (hg : ContinuousOn g s) : ContinuousOn (d.graph g) s := by
+  rw [graph_eq_comp]
   cases d
-  · exact Complex.equivRealProdCLM.symm.continuous.comp_continuousOn
+  · exact Complex.equivRealProdCLM.symm.toContinuousLinearMap.continuous.comp_continuousOn
       (continuousOn_id.prodMk hg)
-  · exact Complex.equivRealProdCLM.symm.continuous.comp_continuousOn
+  · exact Complex.equivRealProdCLM.symm.toContinuousLinearMap.continuous.comp_continuousOn
       (hg.prodMk continuousOn_id)
 
 /-- A graph is differentiable at every differentiability point of its graph function. -/
 theorem differentiableAt_graph (d : Coordinate) {g : ℝ → ℝ} {t : ℝ}
     (hg : DifferentiableAt ℝ g t) : DifferentiableAt ℝ (d.graph g) t := by
+  rw [graph_eq_comp]
   cases d
   · exact (Complex.equivRealProdCLM.symm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t
       ((hasDerivAt_id t).prodMk hg.hasDerivAt)).differentiableAt
